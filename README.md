@@ -4,11 +4,11 @@
 
 上传 2～3 篇中英文文字型 PDF，围绕研究问题生成中文分析，查看逐项回答、独立观点、共识、分歧和原文证据。文献、任务进度与报告归属个人账号，刷新浏览器后仍可继续查看。
 
-## 在线体验
+## 运行状态
 
-**体验站：[paperlens.aktools.cn](https://paperlens.aktools.cn/)** · [代码仓库](https://github.com/sakura-cat-sysu/paperlens)
+原在线体验站 `paperlens.aktools.cn` 已于 2026-11-10 下线，相关服务、数据和自动部署凭据已删除。可按 [本地开发](#本地开发) 运行项目，或参考 [部署说明](docs/deployment.md) 准备新的部署环境。
 
-点击「一键游客体验」，无需注册、邀请码或自行填写 API Key。选择一组中英文示例论文，使用预填的研究问题即可开始分析；也可上传自己的论文。每位游客每天可分析 **10 次**，预览文献与查看报告不消耗次数。服务器已配置模型，额度每天北京时间 08:00 重置。
+[代码仓库](https://github.com/sakura-cat-sysu/paperlens)
 
 报告会关联原文引文、PDF 物理页码与页面正文，便于人工核验。引文匹配只说明文字有出处，不保证模型解释、跨文献比较或论文结论本身正确；证据不足时可能只返回草稿，不能替代阅读全文和专业判断。
 
@@ -21,9 +21,9 @@
 - **后台分析**：Celery + RabbitMQ，PostgreSQL 保存任务、阶段检查点和报告。
 - **文献与模型**：PyMuPDF、OpenAI Python SDK 传输层，支持 Chat Completions、Responses、Anthropic Messages，以及普通 JSON 和 SSE 流式响应。
 - **存储**：私有 S3 兼容对象存储，或单机持久卷；数据库保存解析正文与报告快照。
-- **部署**：Nginx + HTTPS + Docker Compose；GitHub Actions 检查 `main` 后传送源码归档，服务器使用国内源构建并按本机镜像 ID 部署。
+- **部署**：Nginx + HTTPS + Docker Compose；GitHub Actions 运行质量检查，部署由管理员手动执行。
 
-架构与可靠性边界见 [架构说明](docs/architecture.md)，服务器安装、域名、证书和 CI 配置见 [部署手册](docs/deployment.md)，个人账号与项目隔离见 [服务器权限](docs/server-access.md)，分析规则见 [证据与模型边界](docs/analysis.md)。
+架构与可靠性边界见 [架构说明](docs/architecture.md)，部署状态与手动发布工具见 [部署说明](docs/deployment.md)，原服务器账号清理情况见 [服务器权限](docs/server-access.md)，分析规则见 [证据与模型边界](docs/analysis.md)。
 
 ## 本地开发
 
@@ -48,7 +48,7 @@ uv run python -m backend.cli create-admin you@example.com
 
 同一浏览器通过独立的 HttpOnly 标识恢复游客身份，退出再进入不会重置当天额度。标识保存 30 天，再次进入时续期；清除浏览器数据或标识过期后可能无法找回资料。游客资料不会自动转入正式账号。游客使用与正式账号相同的会话、CSRF 和资源归属校验，只能操作自己的内容，不能管理邀请码。
 
-生产默认开放游客体验，无需修改现有生产配置即可随部署启用。可设置 `ALLOW_GUESTS=false` 暂停游客入口和已登录游客的资源访问；`GUEST_DAILY_ANALYSES=10`、`GUEST_MAX_DOCUMENTS=10` 调整游客额度与容量，普通账号仍由 `DAILY_ANALYSES` 和 `MAX_DOCUMENTS` 控制。同一来源网络默认每 15 分钟最多创建 30 个新游客（`GUEST_ENTRIES_PER_WINDOW`），已有游客返回不占创建次数。来源地址由部署代理覆盖转发并由数据库锁共享计数；清除所有浏览器数据会丢失原标识，因此匿名额度不能等同实名防刷。共用网络的大规模评审可由管理员适当调高创建上限。
+默认开放游客体验。可设置 `ALLOW_GUESTS=false` 暂停游客入口和已登录游客的资源访问；`GUEST_DAILY_ANALYSES=10`、`GUEST_MAX_DOCUMENTS=10` 调整游客额度与容量，普通账号仍由 `DAILY_ANALYSES` 和 `MAX_DOCUMENTS` 控制。同一来源网络默认每 15 分钟最多创建 30 个新游客（`GUEST_ENTRIES_PER_WINDOW`），已有游客返回不占创建次数。来源地址由部署代理覆盖转发并由数据库锁共享计数；清除所有浏览器数据会丢失原标识，因此匿名额度不能等同实名防刷。共用网络的大规模评审可由管理员适当调高创建上限。
 
 游客能在模型未配置时进入、选用和预览示例，但生成分析仍需要服务器配置模型；模型未配置时不会创建任务或扣减次数。
 
@@ -121,7 +121,7 @@ OPENAI_STREAM=false
 
 SDK 自动重试关闭。只有服务明确以 HTTP 400 / 422 拒绝 `max_completion_tokens` 或要求流式时，才分别切换为 `max_tokens`、`stream=true`；每次请求最多两次兼容调整，其他 API 错误不重试。结构错误仍最多修复一次，引文不匹配不触发修复。切换协议会使用独立检查点，仅改变流式开关可复用已有结果。
 
-本地开发修改 `.env` 后重启 API、Worker 和派发器。生产环境通过 Compose 注入环境变量，修改服务器配置后需重新创建 `api`、`worker`、`scheduler` 容器；单纯重启不会载入更新后的环境变量，操作方式见 [服务器权限与运维说明](docs/server-access.md)。密钥只由服务器管理员配置，不提交到仓库。
+本地开发修改 `.env` 后重启 API、Worker 和派发器。生产环境通过 Compose 注入环境变量，修改服务器配置后需重新创建 `api`、`worker`、`scheduler` 容器；单纯重启不会载入更新后的环境变量，操作方式见 [部署说明](docs/deployment.md)。密钥只由服务器管理员配置，不提交到仓库。
 
 未配置模型时，页面会明确提示，不能创建分析任务，也不会生成模拟报告。测试响应仅存在于测试与浏览器测试脚本中。
 
@@ -189,7 +189,7 @@ uv run python scripts/check_containers.py
 | `pdf_utils.py` / `validators.py` | PDF 解析和证据校验 |
 | `models.py` / `llm_service.py` / `workflow.py` | 分析结构、模型调用和阶段编排 |
 | `compose.yaml` / `deploy/` | 生产服务、Nginx、发布和备份脚本 |
-| `.github/workflows/` | 自动检查与生产部署 |
+| `.github/workflows/` | 自动质量检查 |
 | `tests/` | 核心与 API 集成测试 |
 
 当前从 Streamlit V0 全量迁移，旧入口已经移除。V0 没有持久化数据库，原浏览器会话不具备可导入的历史记录。

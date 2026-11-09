@@ -1,6 +1,8 @@
 # PaperLens 验证记录
 
-更新日期：2026-11-05。以下记录针对 `main` 的功能版本 `a64caaa8f34b412e0321e895b3b7e971e11464eb`；本次仅更新说明文档。体验站为 [paperlens.aktools.cn](https://paperlens.aktools.cn/)。
+以下为 2026-11-05 的验收记录，针对 `main` 的功能版本 `a64caaa8f34b412e0321e895b3b7e971e11464eb`。
+
+> 服务器部署已于 2026-11-10 下线，项目服务、数据、账号和自动部署凭据已清理；当前状态见 [部署说明](docs/deployment.md)。
 
 ## 自动化检查
 
